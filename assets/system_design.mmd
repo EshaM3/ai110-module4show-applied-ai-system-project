@@ -1,0 +1,122 @@
+flowchart TD
+
+    %% ── Data Layer ──────────────────────────────────────────────────────────
+    CSV[("songs.csv
+    id · title · artist · genre
+    energy · tempo_bpm · valence
+    danceability · acousticness
+    instrumentalness
+    explicit [boolean]")]
+
+    LYRICS[("lyrics.md
+    Enumerated lyric blocks
+    separated by blank lines.
+    Block index = song id in songs.csv")]
+
+    LOAD["load_songs
+    Parse CSV into Song objects"]
+
+    %% ── Entry Point ─────────────────────────────────────────────────────────
+    CHOICE{"Enter a number as your answer:
+    1 = Recommendations from a custom user profile
+    2 = Recommendations based on a lyric description"}
+
+    %% ── Path 1: User Profile Scoring ────────────────────────────────────────
+    subgraph P1["Path 1 — Custom User Profile"]
+        direction TB
+
+        P1A["Collect UserProfile inputs:
+        favorite_genre
+        target_energy · target_valence
+        target_tempo · target_dance · target_acoustic
+        only_instrumental [boolean toggle]
+        no_explicit [boolean toggle]"]
+
+        P1B["Filter songs before scoring:
+        only_instrumental=True → keep songs where
+        instrumentalness is high
+        no_explicit=True → remove explicit songs"]
+
+        P1C["Weighted Scoring Formula applied
+        to filtered song set:
+        w_genre    x  genre_score
+        w_energy   x  energy_score
+        w_valence  x  valence_score
+        w_tempo    x  tempo_score
+        w_dance    x  danceability_score
+        w_acoustic x  acousticness_score"]
+
+        P1D["rank_songs:
+        Sort descending by score
+        Tie-break: higher novelty first
+        Deduplicate · Return top k = 5"]
+
+        P1E["Build Gemini prompt:
+        Include title, artist,
+        and all feature values for each top 5 song.
+        Ask: Why is each song a good match
+        for this user profile?"]
+    end
+
+    %% ── Path 2: Lyric Keyword Scoring ───────────────────────────────────────
+    subgraph P2["Path 2 — Lyric Keyword Scoring"]
+        direction TB
+
+        P2A["User enters a lyric description
+        e.g. songs about late nights in the city"]
+
+        P2B["Parse lyrics.md into indexed blocks
+        { 1: lyric block 1, 2: lyric block 2, ... }"]
+
+        P2C["Extract keywords from user description
+        while ignoring stop words
+        e.g. late, nights, city"]
+
+        P2D["For each lyric block: count total
+        keyword hits across the block text
+        keyword_score = total hit count"]
+
+        P2E["Rank blocks by keyword_score descending
+        Return top 5 indices"]
+
+        P2F["Look up title and artists
+        for each index by matching to id in songs.csv"]
+
+        P2G["Build Gemini prompt:
+        Include title, artists, and full lyric block
+        for each of the top 5 songs.
+        Ask: Summarize what these lyrics are about
+        for each song."]
+    end
+
+    %% ── Gemini LLM ──────────────────────────────────────────────────────────
+    GEMINI(["Gemma 3 (gemma-3-1b-it)
+    via google-generativeai API"])
+
+    %% ── Outputs ─────────────────────────────────────────────────────────────
+    OUT1[/"Path 1 Output — per song:
+    #N  Title - Artist
+    Score: X.XXXX
+    Explanation: [Gemini-generated text]"/]
+
+    OUT2[/"Path 2 Output — per song:
+    #N  Title - Artist
+    Lyric Summary: [Gemini-generated text]"/]
+
+    %% ── Edges ───────────────────────────────────────────────────────────────
+    CSV --> LOAD --> CHOICE
+    LYRICS -->|"used in Path 2 only"| P2B
+
+    CHOICE -->|"1"| P1A
+    CHOICE -->|"2"| P2A
+
+    P1A --> P1B --> P1C --> P1D --> P1E
+    P2A --> P2B --> P2C --> P2D --> P2E --> P2F --> P2G
+
+    P2F -->|"id lookup"| CSV
+
+    P1E -->|"top 5 songs + title, artist, feature values"| GEMINI
+    P2G -->|"top 5 songs + title, artist, full lyrics"| GEMINI
+
+    GEMINI -->|"5 per-song explanations"| OUT1
+    GEMINI -->|"5 per-song lyric summaries"| OUT2

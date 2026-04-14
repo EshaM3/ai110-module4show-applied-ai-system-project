@@ -1,88 +1,41 @@
-# 🎵 Music Recommender Simulation
+# Sound & Story Music Recommender
 
-## Project Summary
+## Original/Previous Project: 🎵 Music Recommender Simulation
 
-In this project you will build and explain a small music recommender system.
-
-Your goal is to:
-
-- Represent songs and a user "taste profile" as data
-- Design a scoring rule that turns that data into recommendations
-- Evaluate what your system gets right and wrong
-- Reflect on how this mirrors real world AI recommenders
-
-Replace this paragraph with your own summary of what your version does.
+In the original, previous project, I built a small music recommender system in which the user provides data in the main file regarding their song preferences. These included a desired song's genre, mood, energy, valence, danceability, and acousticness. The program would then load a csv of songs and their data, score them based on the given user preferences and a weightage formula, and then provide the user with a set of top 5 song recommendations with explanations for their rankings.
 
 ---
 
-## How The System Works
+## Current Project Summary
 
-- In this system, each `Song` uses the following features: genre, mood, energy, and valence in decrasing priority. The smallest priority features that are used for fine tuning are tempo, danceability, and acousticness.
-- `UserProfile` stores favorite_genre, favorite_mood, target_energy, target_valence, target_tempo, target_dance, target_acoustic.
-- `Recommender` computes a score for each for each song with a weighted calculation:
-  **score(song)** =
-      w_genre * genre_score(song, user)
-    + w_mood * mood_score(song, user)
-    + w_energy * energy_score(song, user)
-    + w_valence * valence_score(song, user)
-    + w_tempo * tempo_score(song, user)
-    + w_dance * danceability_score(song, user)
-    + w_acoustic * acousticness_score(song, user)
+In this new, extended project, the program asks the users if they want to be recommended songs based on a description for what the lyrics of a song should match or the original user preferences profile. 
 
-  `w_genre = 0.30`
-  `w_mood = 0.25`
-  `w_energy = 0.20`
-  `w_valence = 0.10`
-  `w_tempo = 0.05`
-  `w_dance = 0.05`
-  `w_acoustic = 0.05`
+If the user chooses to be recommended with the user preferences profile, they will be prompted with questions this time instead of loading them before running the program. The mood metric is replaced with instrumentalness and explicit metrics. If a user wants only instrumental songs or no explicit songs, these filters will be applied before recommending songs. A new large dataset of songs and these metrics are now used for this purpose.
 
-  **genre_score and mood_score** = 1 for exact match, 0.5 for related genres, 0 otherwise
+If the user chooses to be recommended with a lyric description, the program will use its input as a RAG query and will score each of 25 unique song lyrics (27 total) to find the top 3 choices. These choices will be included with the score and artist as before, plus an LLM-generated description of what the song lyrics are about and how they fit the user's description.
 
-  **energy_score** = 1 - abs(song.energy - user.energy) 
-  ^(the same applies for **valence, danceability, and acousticness scores**)
-
-  **tempo_score** = 1 - abs(song.tempo_bpm - user.tempo_bpm) / (max_tempo - min_tempo) `max_tempo = 152`
-  `min_tempo = 60`
-  ^tempo needs to be normalized, so it has a separate calculation 
-- The songs are chosen to be recommended in accordance with a ranking rule system that will break ties by prioritizing novelty (most different from listener taste), remove duplicate/repeat songs, and return the top k number of songs (where k would be the requested number of recommended songs).
-
-Potential biases: giving a lot of weight to genre and mood. This could ignore cross-genre or cross-mood combo songs. It also leaves less room for variety.
-
-Here is an output example after loading a total of 17 songs...
-For rock/intense (this user profile: {"favorite_genre": "rock" "favorite_mood": "intense", "target_energy": 0.7, "target_valence": 0.38, "target_tempo": 110, "target_dance": 0.20, "target_acoustic": 0.4}):
-![3 of the Top 5 song recommendations in the terminal for rock/intense](images/rock_intense.png)
-
-user_prefs = {
-    "favorite_genre": "pop",
-    "favorite_mood": "playful",   # ← "playful" is a VALUE in RELATED_MOODS but not a KEY
-    "target_energy": 0.8, "target_valence": 0.8,
-    "target_tempo": 120, "target_dance": 0.8, "target_acoustic": 0.2
-}
-![3 of the Top 5 song recommendations in terminal for pop/playful](images/pop_playful.png)
-
-user_prefs = {
-    "favorite_genre": "reggae",   # ← in songs.csv but NOT a key in RELATED_GENRES
-    "favorite_mood": "relaxed",
-    "target_energy": 0.6, "target_valence": 0.7,
-    "target_tempo": 96, "target_dance": 0.7, "target_acoustic": 0.5
-}
-![3 of the Top 5 song recommendations in terminal for reggae/relaxed](images/reggae_relaxed.png)
-
-user_prefs = {
-    "favorite_genre": "pop",
-    "favorite_mood": "happy",
-    "target_energy": 0.8, "target_valence": 0.8,
-    "target_tempo": 120, "target_dance": 0.9,   # ← the key used by main.py
-    "target_acoustic": 0.1
-}
-![3 of the Top 5 song recommendations in terminal for pop/happy](images/pop_happy.png)
+Overall, the previous project received an upgrade in data range and quality for its original use. And now it also uses RAG to provide a new music recommendation avenue that is based on the meanings of each song's lyrics.
 
 ---
 
-## Getting Started
+## Architecture Overview
 
-### Setup
+The system design diagram shows what I described in the summary more clearly. 
+
+At the start, the songs and their data values are loaded from a CSV file `songs_new.csv`.
+
+The user is given two choices: 
+
+1. Provide a User Preferences profile of information for a top-5 music recommendation list
+2. Provide a description for what you want your recommended songs' lyrics to fit
+
+If the first option is chosen, as before, the preferences and song data will be used to score each song based on a weightage formula. And then, five top songs will be chosen. In the ouput, the user will see each song title, artist, score, and score breakdown for each of the five songs.
+
+If the second option is chosen, the user will be prompted to write in their desired lyrical description. The lyrics in the `lyrics.md` file is then broken down by sections divided by "\n\n" or line skips. Each section is a set of lyrics for a song with an index corresponding to their song's index in the CSV file. Each section is scored using the user query based on number of token appearances (excluding stop words). The top five songs are each sent as retrieved snippets to the LLM to generate song lyric summaries and how they connect to the query. In the output, the user will see each song title, artist, score, and LLM-generated explanation for each of the five songs.
+
+---
+
+## Setup Instructions
 
 1. Create a virtual environment (optional but recommended):
 
@@ -105,154 +58,192 @@ python -m src.main
 
 ### Running Tests
 
-Run the starter tests with:
+Run the lyric recommender tests with:
 
 ```bash
-pytest
+python -m pytest tests/ -v 2>&1
 ```
 
-You can add more tests in `tests/test_recommender.py`.
+---
+
+## Sample Interactions (LLM/RAG)
+
+### Example 1
+
+Input: We are going to go really far if we just work really hard.
+
+Output:
+==================================================
+  Top 5 Recommendations
+==================================================
+
+  #1  Comedy - Gen Hoshino
+       Match Score: 3
+  --------------------------------------------------
+    * Okay, let's analyze this song.
+
+The lyrics depict a relationship built on deception and a desire for self-discovery, ultimately culminating in a celebration of shared absurdity and a longing for something more. The speaker is grappling with feelings of inadequacy and a need to create their own identity, suggesting a journey of self-acceptance and a rejection of imposed norms. The repeated emphasis on “comedy” and “ridiculous everyday life” points to a playful and lighthearted dynamic, masking deeper emotional complexities. The imagery of “dancing on a creaking bed” and “rolling around in laughter” reinforces this sense of joy and freedom from constraints. The repeated phrase "Here's what happened today" suggests a cyclical nature to the relationship and a focus on present moments. The overall tone is one of hopeful acceptance and a desire to embrace the unexpected.
+
+The song is strongly linked to the user's description of “We are going to go really far if we just work really hard.” The lyrics suggest a shared effort and a desire to overcome challenges through a playful and unconventional approach. The focus on creating a life of their own, embracing absurdity, and finding joy in the present moment all point to this theme.
+
+  #2  I Won't Give Up - Jason Mraz
+       Match Score: 2
+  --------------------------------------------------
+    * The lyrics describe a theme of perseverance and mutual support, with the speaker offering unwavering love and encouragement to a partner, suggesting a journey towards a shared goal. The speaker is actively working towards a future together, emphasizing the importance of their relationship and the value of their connection. The imagery of looking up to the stars and the “burning” of the stars suggests a shared hope and a belief in a brighter future, despite challenges. The repeated refrain “We got a lot to learn” reinforces the idea of growth and shared understanding.
+
+  #3  Solo - Dan Berk
+       Match Score: 2
+  --------------------------------------------------
+    * The lyrics express a feeling of deep sadness and longing, primarily centered around the pain of a breakup and the subsequent isolation. The speaker feels like they are trapped and unable to move on, constantly reliving the past and feeling lost. They express a desire for connection but are ultimately alone, struggling with heartbreak and a sense of hopelessness. The repeated refrain "I'm broken hearted" and "I wanna ooh" highlights the intense emotional turmoil. The lines about “dancing on my own” and “nobody” suggest a desperate attempt to escape the pain and loneliness. The overall tone is one of profound sadness and a yearning for something to alleviate the current suffering.
+
+  #4  Photograph - Boyce Avenue;Bea Miller
+       Match Score: 2
+  --------------------------------------------------
+    * Okay, let's analyze this song.
+
+The lyrics depict a theme of enduring love and resilience, particularly in the face of hardship. “Loving can hurt, but it’s the only thing that I know” suggests a deep, unwavering connection that’s not easily shaken. The repeated emphasis on “we keep this love in a photograph” and “we made these memories for ourselves” highlights a cherished, stable relationship built on shared experiences. The imagery of “eyes never closing” and “hearts never broken” reinforces the idea of a profound and enduring emotional bond.  The song speaks of a desire to be held close and protected, suggesting a need for constant reassurance and support.  The final lines, “Wait for me to come home,” express a longing for reunion and a steadfast commitment to the relationship.  The imagery of the necklace and heartbeat further reinforces the idea of a deeply personal and significant connection.
+
+Essentially, the song is about a love that’s strong, enduring, and deeply cherished, offering comfort and security in times of difficulty.
+
+  #5  93 Million Miles - Jason Mraz
+       Match Score: 2
+  --------------------------------------------------
+    * The lyrics are about the feeling of longing for home and the importance of staying true to one’s roots, particularly when facing challenges. The speaker expresses a desire to “go really far” and “work really hard,” suggesting a journey with a strong sense of purpose and a need for stability. The imagery of “a beautiful light” and “a glorious night” reinforces this feeling of hope and optimism, while the repeated phrase “You’re never alone” emphasizes the comfort and security of belonging. The final lines directly address the desire to return home, signifying a fundamental need for connection and a sense of rootedness.
+
+==================================================
+
+
+
+### Example 2
+
+Input: A girl is dancing her heart out in hopes of winning a competition
+
+**Note**: This description does not seem to match the list of songs as well, so the bot seems to provide only a top 3 list of loose connection.
+
+==================================================
+  Top 3 Recommendations
+==================================================
+
+  #1  At My Worst - Andrew Foy;Renee Foy
+       Match Score: 3
+  --------------------------------------------------
+    * The lyrics describe a girl dancing with a hopeful, perhaps desperate, desire for love and validation. She’s seeking someone who will accept her flaws and support her, particularly in a challenging situation – a competition – and ultimately, she’s willing to do anything to be with that person. The repeated emphasis on “I’ll be right here” suggests a strong, unwavering commitment.
+
+  #2  Comedy - Gen Hoshino
+       Match Score: 2
+  --------------------------------------------------
+    * The lyrics depict a girl dancing with someone, suggesting a competition or a moment of joyful celebration. She’s expressing a desire for a “comedy with you” and a feeling of being “dancing on a creaking bed,” indicating a lighthearted and perhaps slightly chaotic, but ultimately joyful, experience. The repeated phrase “Any and every day is a comedy with you” reinforces this idea of a shared, playful existence.  The lyrics also hint at a feeling of being “inferior” and a desire to “realize my brilliance,” suggesting a journey of self-discovery and a rejection of societal expectations.  The overall tone is one of carefree joy and a celebration of the present moment.
+
+  #3  Bella Luna - Jason Mraz
+       Match Score: 2
+  --------------------------------------------------
+    * The song is about a girl dancing with a hopeful and passionate spirit, seeking a competition and hoping to win. The lyrics describe her dancing, expressing a desire for a significant connection and a feeling of being captivated by someone. The imagery of a “moon” and “stars” suggests a dreamlike, perhaps romantic, setting. The repeated “Bella” and “Luna” reinforces the theme of beauty and a longing for a special connection. The song’s core focus is on a romantic pursuit and the feeling of being swept away by a captivating figure.
+
+==================================================
 
 ---
 
-## Experiments You Tried
+## Design Decisions
 
-Use this section to document the experiments you ran. For example:
+I made it a branching set of programs so that the user can enjoy the traditional way of song recommendations based on musical data (similar to Spotify) as well being able to find a song that will fit a certain situation or life circumstance that they are going through lyrically. They can get the best of both worlds. 
 
-- What happened when you changed the weight on genre from 2.0 to 0.5
-- What happened when you added tempo or valence to the score
-- How did your system behave for different types of users
+Initially, I did want RAG to search the internet for extra songs to add to the data instead of having a preloaded file, but not only did this seem a bit too complex for me, but I wasn't sure of the accuracy of the information and data that it would find. So, I found a CSV of songs and chose certain columns from Kaggle, and I found the first 27 songs' lyrics and used them in a `lyrics.md` file for the RAG program to parse through instead.
+
+Since I have two separate data files, the tradeoff is a lack of a deduplication feature, currently. It is hard to remove duplicate songs before the lyrics are retrieved and scored because the song-to-lyric connection is not determined early in the process. The retrieved snippet's index in the lyric file is used to match with the song index in the CSV. I could have made a lyrics column for the songs in the CSV, but this seemed a bit messy as it was bleeding the RAG data and functionality into the User Preferences data and functionality. This was a tradeoff that can possibly be reworked in the future, though.
 
 ---
 
-## Limitations and Risks
+## Testing Summary
 
-Summarize some limitations of your recommender.
+Everything works without any major errors, but there seem to be two quality-related issues:
 
-Examples:
+1. Lack of deduplication of duplicate song data as I mentioned in the previous section
+2. Sometimes, if my query is very unrelated to the songs that are available to be recommended to me, the song descriptions will lead with "This song is about..." and describe my query first rather than what the song is actually about. This bleeds into the rest of the explanation inaccurately.
 
-- It only works on a tiny catalog
-- It does not understand lyrics or language
-- It might over favor one genre or mood
+To expand more on note two, this was the query that first exposed the error to me:
+Input: Going to space with my best friends. But we're all really scared
 
-You will go deeper on this in your model card.
+First two songs' output:
+
+  #1  Lucky - Jason Mraz;Colbie Caillat
+       Match Score: 3
+  --------------------------------------------------
+    * Okay, let's break down this song.
+
+The lyrics describe a scenario of a space journey with friends, emphasizing fear and longing for connection. The repeated phrase "Lucky I'm in love with my best friend" suggests a deep, perhaps idealized, relationship built on shared vulnerability and support. The imagery of “sailing through the sea” and “an island where we’ll meet” evokes a feeling of escape and a desire for a safe, loving haven. The overall tone is one of hopeful longing and a quiet, persistent desire for companionship amidst uncertainty.
+
+Essentially, the song is about a romantic relationship built on trust and shared experience, particularly in the face of fear and the vastness of space. It’s a heartfelt expression of finding solace and love in a difficult situation.
+
+  #2  I Won't Give Up - Jason Mraz
+       Match Score: 3
+  --------------------------------------------------
+    * The lyrics depict a journey to space with friends, emphasizing a shared fear and a desire to overcome it. The speaker is offering unwavering support and love, suggesting a theme of resilience and a commitment to enduring hardship together. The repeated phrase "We got a lot to learn" implies a journey of growth and understanding, potentially reflecting the challenges of space travel and the importance of friendship in navigating those difficulties. The overall tone is hopeful and reassuring, suggesting a focus on connection and mutual strength.
+
+
+This would likely require more of a prompt engineering fix. I recently tried to employ fixes (for both this and reducing prompt length to only 7 sentences), but the issue described in point 2 could not be entirely removed. Here is the updated output:
+
+=================================================
+  Top 5 Recommendations
+==================================================
+
+  #1  Lucky - Jason Mraz;Colbie Caillat
+       Match Score: 3
+  --------------------------------------------------
+    * Okay, let’s analyze this song.
+
+The lyrics are primarily about a feeling of intense, hopeful love and longing for a significant other, particularly a best friend. The speaker expresses a deep sense of luck and privilege in being in this loving relationship, and a desire for a future filled with shared experiences and a comforting connection.  The imagery of sailing through the sea, meeting an island, and being “coming home again” reinforces the idea of a journey and a return to a place of comfort and belonging.  The repeated phrases “lucky” and “I’ll wait for you” highlight the speaker’s unwavering devotion and anticipation for this relationship.
+
+Based on your description of going to space with your best friends, and the overall tone of the lyrics, it seems the song is about the profound and potentially overwhelming feeling of being separated from someone you deeply care about, and the hope of reunion. The lyrics depict a yearning for a connection that transcends physical distance, suggesting a longing for a shared experience and a future built on unwavering love.
+
+  #2  I Won't Give Up - Jason Mraz
+       Match Score: 3
+  --------------------------------------------------
+    * Okay, let's analyze this song.
+
+The lyrics primarily revolve around a feeling of unwavering support and enduring love, particularly in the face of uncertainty and fear. The speaker expresses a deep commitment to their friends, suggesting a strong bond and a desire to remain together.  They describe a shared journey, symbolized by “going to space,” and emphasize the importance of their friendship, highlighting that they “got a lot to learn” and “are worth it.”  The repeated phrase “I’m still looking up” reinforces this sense of hope and a continued connection, despite challenges.  The overall tone is one of resilience and a steadfast dedication to the friendship, even when faced with daunting circumstances.
+
+  #3  Lucky - Jason Mraz;Colbie Caillat
+       Match Score: 3
+  --------------------------------------------------
+    * Okay, let’s analyze this song.
+
+The lyrics are primarily about a feeling of intense, hopeful love and longing for a significant other, particularly a best friend. The speaker expresses a deep sense of luck and privilege in being in this loving relationship, and a desire for a future filled with shared experiences and a comforting connection.  The imagery of sailing through the sea, meeting an island, and being “coming home again” reinforces the idea of a journey and a return to a place of comfort and belonging.  The repeated phrases “lucky” and “I’ll wait for you” highlight the speaker’s unwavering devotion and anticipation for this relationship.
+
+  #4  I'm Yours - Jason Mraz
+       Match Score: 2
+  --------------------------------------------------
+    * Okay, let's analyze this song.
+
+The lyrics describe a group of friends embarking on a space journey, but they are all apprehensive about it. The speaker expresses a desire to “win some or learn some,” suggesting a sense of adventure and a willingness to push boundaries.  The repeated phrase “I’m yours” indicates a feeling of being completely devoted and reliant on the group, possibly suggesting a strong bond and a shared experience.  The song’s tone is one of carefree excitement mixed with underlying fear, highlighting the challenges and uncertainties of such a momentous occasion.  The lyrics focus on a feeling of being “free” and “uncomplicated,” implying a desire to escape the ordinary.
+
+Based on this, the song is about a group of friends experiencing a thrilling, yet potentially daunting, space adventure, emphasizing their shared connection and the desire for a carefree, uncomplicated experience.
+
+  #5  I'm Yours - Jason Mraz
+       Match Score: 2
+  --------------------------------------------------
+    * Okay, let's analyze this song.
+
+The lyrics describe a group of friends embarking on a space journey, but they are all apprehensive about it. The speaker expresses a desire to “win some or learn some,” suggesting a sense of adventure and perhaps a bit of fear mixed with excitement. The repeated phrase “It cannot wait, I’m sure” indicates a feeling of urgency and a need to move forward, possibly driven by a desire to overcome their anxieties. The song’s overall tone is one of youthful exuberance tinged with underlying nervousness, reflecting the experience of venturing into the unknown.
+
+Based on this, the song is about a group of friends experiencing a thrilling, yet potentially frightening, journey into space.
+
+==================================================
 
 ---
 
 ## Reflection
 
-Read and complete `model_card.md`:
+This was a fun project which helped me learn a lot more about system design and its complexities and compounding of errors as I implemented the RAG solution to the original music recommender model. It was nice reproducing a RAG solution as well but in a different way. Previously, I used it to look at multiple documentation files and provide a specific answer to a question. This time, the program is only looking at one big file of snippets that need to be scored in one place (as opposed to different files receiving a score first). Then, each of the top snippets received their own prompt generation pieces which needed to be sent back and matched with the correct song's index and data before being formatted in a neat output. Seeing different use cases of RAG helps me understand its range a lot more.
 
-[**Model Card**](model_card.md)
+As mentioned before, the limitations and biases in my system can likely be found in the prompt engineering. Sometimes a very unrelated query can negatively affect the accuracy of the song lyrics's summary. I have tried fixing the prompt quite a bit and re-testing, but this did not properly remove the issue entirely. It now only sometimes does this. 
 
-Write 1 to 2 paragraphs here about what you learned:
+The actual scoring of the song lyrics based on prompt is also - of course - a very loose matching process. Semantic meanings of songs can already be filled with complexities, metaphors, and ambiguity, so trying to match songs based on simple queries is already a bit of a big endeavor. The process of matching is very simplified: how many times do query tokens (excluding stop words) appear in the song lyrics? And this would be a very simplified score that may not have enough weight. But I think it's a good start and has produced an entertaining product that can have decent output considering the simplicity.
 
-- about how recommenders turn data into predictions
-- about where bias or unfairness could show up in systems like this
-
+I don't believe this can be misused as long as it is treated as a product for entertainment. Currently, the RAG phase is more on the simple and sometimes error-prone side of things. Don't integrate that into a serious song recommendation software. But it can be used for a silly song recommendation integration.
 
 ---
 
-## 7. `model_card_template.md`
+## System Design Mermaid File Screenshots
 
-Combines reflection and model card framing from the Module 3 guidance. :contentReference[oaicite:2]{index=2}  
-
-```markdown
-# 🎧 Model Card - Music Recommender Simulation
-
-## 1. Model Name
-
-Give your recommender a name, for example:
-
-> VibeFinder 1.0
-
----
-
-## 2. Intended Use
-
-- What is this system trying to do
-- Who is it for
-
-Example:
-
-> This model suggests 3 to 5 songs from a small catalog based on a user's preferred genre, mood, and energy level. It is for classroom exploration only, not for real users.
-
----
-
-## 3. How It Works (Short Explanation)
-
-Describe your scoring logic in plain language.
-
-- What features of each song does it consider
-- What information about the user does it use
-- How does it turn those into a number
-
-Try to avoid code in this section, treat it like an explanation to a non programmer.
-
----
-
-## 4. Data
-
-Describe your dataset.
-
-- How many songs are in `data/songs.csv`
-- Did you add or remove any songs
-- What kinds of genres or moods are represented
-- Whose taste does this data mostly reflect
-
----
-
-## 5. Strengths
-
-Where does your recommender work well
-
-You can think about:
-- Situations where the top results "felt right"
-- Particular user profiles it served well
-- Simplicity or transparency benefits
-
----
-
-## 6. Limitations and Bias
-
-Where does your recommender struggle
-
-Some prompts:
-- Does it ignore some genres or moods
-- Does it treat all users as if they have the same taste shape
-- Is it biased toward high energy or one genre by default
-- How could this be unfair if used in a real product
-
----
-
-## 7. Evaluation
-
-How did you check your system
-
-Examples:
-- You tried multiple user profiles and wrote down whether the results matched your expectations
-- You compared your simulation to what a real app like Spotify or YouTube tends to recommend
-- You wrote tests for your scoring logic
-
-You do not need a numeric metric, but if you used one, explain what it measures.
-
----
-
-## 8. Future Work
-
-If you had more time, how would you improve this recommender
-
-Examples:
-
-- Add support for multiple users and "group vibe" recommendations
-- Balance diversity of songs instead of always picking the closest match
-- Use more features, like tempo ranges or lyric themes
-
----
-
-## 9. Personal Reflection
-
-It was very interesting to see and write out how the scoring and ranking process works. It helps me see better how all that spotify data is processed to make things like their annual "Spotify Wrapped." I also now finally understand what exactly 'valence' and 'acousticness' both mean (I would see those terms in a Spotify-related app called Stats.fm and would always wonder what they meant).
-
-Obviously, data and algorithms are not immune to error. They can sometimes have incorrect correlations, which was very clearly revealed to me with the weightage issues.
-
+![System Design part 1](assets/image.png)
+![System Design part 2](assets/image2.png)
