@@ -12,7 +12,7 @@ In this new, extended project, the program asks the users if they want to be rec
 
 If the user chooses to be recommended with the user preferences profile, they will be prompted with questions this time instead of loading them before running the program. The mood metric is replaced with instrumentalness and explicit metrics. If a user wants only instrumental songs or no explicit songs, these filters will be applied before recommending songs. A new large dataset of songs and these metrics are now used for this purpose.
 
-If the user chooses to be recommended with a lyric description, the program will use its input as a RAG query and will score each of 25 unique song lyrics (27 total) to find the top 3 choices. These choices will be included with the score and artist as before, plus an LLM-generated description of what the song lyrics are about and how they fit the user's description.
+If the user chooses to be recommended with a lyric description, the program will use its input as a RAG query and will score each of 25 unique song lyrics (27 total) to find the top 5 choices. These choices will be included with the score and artist as before, plus an LLM-generated description of what the song lyrics are about and how they fit the user's description.
 
 Overall, the previous project received an upgrade in data range and quality for its original use. And now it also uses RAG to provide a new music recommendation avenue that is based on the meanings of each song's lyrics.
 
@@ -110,7 +110,7 @@ Essentially, the song is about a love that’s strong, enduring, and deeply cher
   --------------------------------------------------
     * The lyrics are about the feeling of longing for home and the importance of staying true to one’s roots, particularly when facing challenges. The speaker expresses a desire to “go really far” and “work really hard,” suggesting a journey with a strong sense of purpose and a need for stability. The imagery of “a beautiful light” and “a glorious night” reinforces this feeling of hope and optimism, while the repeated phrase “You’re never alone” emphasizes the comfort and security of belonging. The final lines directly address the desire to return home, signifying a fundamental need for connection and a sense of rootedness.
 
-==================================================
+
 
 
 
@@ -139,7 +139,6 @@ Input: A girl is dancing her heart out in hopes of winning a competition
   --------------------------------------------------
     * The song is about a girl dancing with a hopeful and passionate spirit, seeking a competition and hoping to win. The lyrics describe her dancing, expressing a desire for a significant connection and a feeling of being captivated by someone. The imagery of a “moon” and “stars” suggests a dreamlike, perhaps romantic, setting. The repeated “Bella” and “Luna” reinforces the theme of beauty and a longing for a special connection. The song’s core focus is on a romantic pursuit and the feeling of being swept away by a captivating figure.
 
-==================================================
 
 ---
 
@@ -227,7 +226,6 @@ The lyrics describe a group of friends embarking on a space journey, but they ar
 
 Based on this, the song is about a group of friends experiencing a thrilling, yet potentially frightening, journey into space.
 
-==================================================
 
 ---
 
